@@ -492,7 +492,7 @@ function FareApp() {
                   <h2>Start with your journey.</h2>
                 </div>
               </div>
-              <div className="quick-calculator">
+              <form className="quick-calculator" onSubmit={(event) => { event.preventDefault(); void calculate(); }}>
                 <label>
                   <span>Vehicle</span>
                   <select value={selectedId} onChange={(event) => setSelectedId(event.target.value as VehicleId)}>
@@ -515,10 +515,10 @@ function FareApp() {
                     <small>km</small>
                   </span>
                 </label>
-                <button className="quick-submit" onClick={calculate} disabled={calculating || !distanceNumber || distanceNumber > 2000}>
+                <button className="quick-submit" type="submit" disabled={calculating || !distanceNumber || distanceNumber > 2000}>
                   {calculating ? "Calculating…" : "Calculate fair fare"} <Icon name="arrow" size={18} />
                 </button>
-              </div>
+              </form>
             </section>
 
             <section className="why-section">
@@ -643,14 +643,14 @@ function FareApp() {
 
         {page === "calculate" && (
           <section className="calculator-page">
-            <div className="calculator-form-panel">
+            <form className="calculator-form-panel" onSubmit={(event) => { event.preventDefault(); void calculate(); }}>
               <span className="eyebrow">Fare calculator</span>
               <h1>Tell us about<br />your journey.</h1>
               <p className="panel-intro">Only the information needed for this vehicle is shown.</p>
 
               <div className="field-group">
                 <label>Vehicle category</label>
-                <button className="vehicle-select" onClick={() => navigate("vehicles")}>
+                <button className="vehicle-select" type="button" onClick={() => navigate("vehicles")}>
                   <span className="mini-vehicle-icon"><Icon name={selected.icon} size={25} /></span>
                   <span><strong>{selected.name}</strong><small>{selected.detail}</small></span>
                   <span className="change-label">Change</span>
@@ -728,7 +728,7 @@ function FareApp() {
                 </div>
               )}
 
-              <button className="optional-toggle" onClick={() => setDetailsOpen((open) => !open)}>
+              <button className="optional-toggle" type="button" onClick={() => setDetailsOpen((open) => !open)}>
                 <span>Vehicle details <small>Optional</small></span>
                 <Icon name="chevron" size={18} />
               </button>
@@ -738,10 +738,10 @@ function FareApp() {
                 </div>
               )}
 
-              <button className="primary-button full-button" onClick={calculate} disabled={calculating || !distanceNumber || distanceNumber > 2000}>
+              <button className="primary-button full-button" type="submit" disabled={calculating || !distanceNumber || distanceNumber > 2000}>
                 {calculating ? "Calculating…" : "Calculate fair fare"} <Icon name="arrow" size={18} />
               </button>
-            </div>
+            </form>
             <aside className="calculator-context">
               <span className="context-icon"><Icon name="shield" size={27} /></span>
               <h2>One estimate.<br />Every part explained.</h2>
