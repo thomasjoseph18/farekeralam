@@ -303,6 +303,10 @@ function FareApp() {
   const pages: Page[] = ["home", "vehicles", "calculate", "result", "fares", "costs", "about", "admin"];
   const page = (routePage ?? "home") as Page;
   const validPage = pages.includes(page);
+  useEffect(() => {
+    if (page === "admin" || !window.location.hash.includes("type=recovery")) return;
+    routerNavigate(`/admin${window.location.hash}`, { replace: true });
+  }, [page, routerNavigate]);
   const [reload, setReload] = useState(0);
   const [catalog, setCatalog] = useState<FareCatalog>({ profiles: prototypeRates, official: [], modelStatus: "prototype", updatedAt: null });
   const [serviceConnected, setServiceConnected] = useState(false);

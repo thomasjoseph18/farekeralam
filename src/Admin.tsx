@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { apiRequest, signInAdmin } from "./api";
+import { useEffect, useState, type FormEvent } from "react";
+import { apiRequest, signInAdmin, updateAdminPassword } from "./api";
 import { prototypeRates, vehicleIds, type CostDataResponse, type FareCatalog, type RateProfiles } from "../shared/fare-model";
 import ResearchPanel from "./ResearchPanel";
 import CostWorksheet from "./CostWorksheet";
@@ -10,6 +10,11 @@ const labels = { auto: "Auto Rickshaw", cab: "Motor Cab", maxicab: "Maxicab", co
 export default function Admin({ onSaved }: { onSaved: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(() => {
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    return hash.get("type") === "recovery" ? hash.get("access_token") : null;
+  });
+  const [newPassword, setNewPassword] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<AdminStatus | null>(null);
   const [profiles, setProfiles] = useState<RateProfiles>(prototypeRates);
@@ -40,12 +45,28 @@ export default function Admin({ onSaved }: { onSaved: () => void }) {
     finally { setBusy(false); }
   };
 
+  useEffect(() => {
+    if (!recoveryToken) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, [recoveryToken]);
+
   const login = (event: FormEvent) => {
     event.preventDefault();
     void perform(async () => {
       const accessToken = await signInAdmin(email, password);
       const value = await apiRequest<AdminStatus>("/admin/status", {}, accessToken);
       hydrate(value); setToken(accessToken); setPassword("");
+    });
+  };
+
+  const completeRecovery = (event: FormEvent) => {
+    event.preventDefault();
+    if (!recoveryToken) return;
+    void perform(async () => {
+      await updateAdminPassword(recoveryToken, newPassword);
+      const value = await apiRequest<AdminStatus>("/admin/status", {}, recoveryToken);
+      hydrate(value); setToken(recoveryToken); setRecoveryToken(null); setNewPassword("");
+      setMessage("Password updated and administrator session started.");
     });
   };
 
@@ -75,7 +96,14 @@ export default function Admin({ onSaved }: { onSaved: () => void }) {
       <div className="page-title"><span className="eyebrow">Data administration</span><h1>Trust starts<br />with the inputs.</h1><p>Manage cost evidence and the estimate model. Official tariff records are kept separate and require a source.</p></div>
       {error && <div className="admin-message error-message" role="alert">{error}</div>}
       {message && <div className="admin-message" role="status">{message}</div>}
-      {!token ? (
+      {!token && recoveryToken ? (
+        <form className="admin-panel admin-login" onSubmit={completeRecovery}>
+          <h2>Set new administrator password</h2><p>Enter a new password for your confirmed administrator account to complete recovery and sign in.</p>
+          <label>New password<input type="password" autoComplete="new-password" minLength={6} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required /></label>
+          <button className="primary-button" disabled={busy}>{busy ? "Updating…" : "Save password and sign in"}</button>
+          <button className="text-button" type="button" onClick={() => { setRecoveryToken(null); setNewPassword(""); }}>Cancel</button>
+        </form>
+      ) : !token ? (
         <form className="admin-panel admin-login" onSubmit={login}>
           <h2>Administrator sign-in</h2><p>Use a confirmed Supabase account whose email is on the server’s administrator allowlist. Sessions are kept in memory, not local storage.</p>
           <label>Email<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
